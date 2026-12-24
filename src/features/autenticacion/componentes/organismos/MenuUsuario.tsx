@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from '@iconify/react';
 import ItemMenuCuenta from '@/features/autenticacion/componentes/moleculas/ItemMenuCuenta';
 import { filtrarOpcionesPorRol } from '@/features/autenticacion/utilidades/opciones-cuenta';
@@ -8,11 +8,31 @@ import type { Usuario } from '@/features/autenticacion/tipos/autenticacion.tipos
 export default function MenuUsuario({ usuario }: { usuario: Usuario }) {
   const { cerrarSesion } = useAutenticacion();
   const [abierto, setAbierto] = useState(false);
+  const [haciaArriba, setHaciaArriba] = useState(false);
   const contenedorRef = useRef<HTMLDivElement>(null);
   const idMenu = useId();
 
   // El rol viene del token que emite el backend: el menu solo refleja ese dato
   const opciones = filtrarOpcionesPorRol(usuario.rol);
+
+  // En la portada la barra queda al pie de la pantalla y al bajar se fija arriba:
+  // el menu se abre hacia el lado con mas espacio y se reubica si la barra se mueve
+  useLayoutEffect(() => {
+    if (!abierto) return;
+
+    const ubicar = () => {
+      const caja = contenedorRef.current?.getBoundingClientRect();
+      if (caja) setHaciaArriba(caja.top > window.innerHeight - caja.bottom);
+    };
+
+    ubicar();
+    window.addEventListener('scroll', ubicar, { passive: true });
+    window.addEventListener('resize', ubicar);
+    return () => {
+      window.removeEventListener('scroll', ubicar);
+      window.removeEventListener('resize', ubicar);
+    };
+  }, [abierto]);
 
   // Cierra al hacer clic fuera o al pulsar Escape
   useEffect(() => {
@@ -60,7 +80,7 @@ export default function MenuUsuario({ usuario }: { usuario: Usuario }) {
           id={idMenu}
           role="menu"
           aria-label="Opciones de la cuenta"
-          className="hy-cuenta-menu absolute right-0 top-[calc(100%+10px)] z-30 w-[288px] overflow-hidden border border-g-20 bg-white shadow-2xl animate-menuIn"
+          className={`hy-cuenta-menu absolute right-0 ${haciaArriba ? 'bottom-[calc(100%+10px)]' : 'top-[calc(100%+10px)]'} z-30 w-[288px] overflow-hidden border border-g-20 bg-white shadow-2xl animate-menuIn`}
         >
           <div className="border-b border-g-20 bg-g-5 px-4 py-3">
             <p className="truncate text-[15px] font-semibold text-g-80">

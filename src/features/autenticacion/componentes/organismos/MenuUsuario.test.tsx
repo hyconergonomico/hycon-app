@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import MenuUsuario from './MenuUsuario';
@@ -108,5 +108,24 @@ describe('MenuUsuario', () => {
     await usuario.keyboard('{Escape}');
 
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('se abre hacia arriba con la barra al pie y hacia abajo cuando se fija arriba', async () => {
+    const usuario = userEvent.setup();
+    const ubicarBarra = (top: number) =>
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, top, 120, 44));
+    const espia = ubicarBarra(window.innerHeight - 60);
+
+    try {
+      renderizar('ADMIN');
+      await usuario.click(screen.getByRole('button', { expanded: false }));
+      expect(screen.getByRole('menu')).toHaveClass('bottom-[calc(100%+10px)]');
+
+      ubicarBarra(10);
+      fireEvent.scroll(window);
+      expect(screen.getByRole('menu')).toHaveClass('top-[calc(100%+10px)]');
+    } finally {
+      espia.mockRestore();
+    }
   });
 });
