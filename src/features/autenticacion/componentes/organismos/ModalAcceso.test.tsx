@@ -300,4 +300,74 @@ describe('ModalAcceso', () => {
       });
     });
   });
+
+  describe('recuperar la contrasena', () => {
+    beforeEach(() => {
+      vi.mocked(api.olvidePasswordApi).mockReset().mockResolvedValue(undefined);
+    });
+
+    const enlaceOlvide = () => screen.getByRole('button', { name: /olvidaste tu contrase/i });
+
+    it('el enlace esta a la vista en el formulario de acceso', () => {
+      renderizar();
+
+      expect(enlaceOlvide()).toBeInTheDocument();
+    });
+
+    it('lleva al formulario de recuperacion', async () => {
+      const usuario = userEvent.setup();
+      renderizar();
+
+      await usuario.click(enlaceOlvide());
+
+      expect(screen.getByRole('button', { name: /enviarme el enlace/i })).toBeInTheDocument();
+      expect(screen.queryByLabelText(/^contrase[nñ]a$/i)).not.toBeInTheDocument();
+    });
+
+    it('pide el enlace con el correo en minusculas', async () => {
+      const usuario = userEvent.setup();
+      renderizar();
+
+      await usuario.click(enlaceOlvide());
+      await usuario.type(screen.getByLabelText(/correo electr[oó]nico/i), '  Info@Hycon.LAT ');
+      await usuario.click(screen.getByRole('button', { name: /enviarme el enlace/i }));
+
+      await waitFor(() => expect(api.olvidePasswordApi).toHaveBeenCalledWith('info@hycon.lat'));
+    });
+
+    // Si el mensaje cambiara, se podria averiguar que correos tienen cuenta
+    it('tras enviarlo dice lo mismo sin confirmar que la cuenta exista', async () => {
+      const usuario = userEvent.setup();
+      renderizar();
+
+      await usuario.click(enlaceOlvide());
+      await usuario.type(screen.getByLabelText(/correo electr[oó]nico/i), 'nadie@hycon.lat');
+      await usuario.click(screen.getByRole('button', { name: /enviarme el enlace/i }));
+
+      expect(await screen.findByText(/revisa tu correo/i)).toBeInTheDocument();
+      expect(screen.getByText(/si ese correo tiene una cuenta/i)).toBeInTheDocument();
+    });
+
+    it('un correo mal escrito no llega al servidor', async () => {
+      const usuario = userEvent.setup();
+      renderizar();
+
+      await usuario.click(enlaceOlvide());
+      await usuario.type(screen.getByLabelText(/correo electr[oó]nico/i), 'esto-no-es-correo');
+      await usuario.click(screen.getByRole('button', { name: /enviarme el enlace/i }));
+
+      expect(await screen.findByText(/ingresa un correo v[aá]lido/i)).toBeInTheDocument();
+      expect(api.olvidePasswordApi).not.toHaveBeenCalled();
+    });
+
+    it('se puede volver a iniciar sesion', async () => {
+      const usuario = userEvent.setup();
+      renderizar();
+
+      await usuario.click(enlaceOlvide());
+      await usuario.click(screen.getByRole('button', { name: /volver a iniciar sesi[oó]n/i }));
+
+      expect(screen.getByLabelText(/^contrase[nñ]a$/i)).toBeInTheDocument();
+    });
+  });
 });

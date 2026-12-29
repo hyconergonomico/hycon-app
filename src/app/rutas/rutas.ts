@@ -20,6 +20,8 @@ export const RUTAS = {
   libroReclamaciones: '/libro-de-reclamaciones',
   privacidad: '/politica-de-privacidad',
   cookies: '/politica-de-cookies',
+  // Adonde lleva el enlace del correo de recuperacion
+  restablecerContrasena: '/restablecer-contrasena',
   carrito: '/carrito',
   perfil: '/perfil',
   historial: '/historial-de-compras',

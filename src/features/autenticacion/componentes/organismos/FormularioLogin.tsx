@@ -19,7 +19,13 @@ import type { Usuario } from '@/features/autenticacion/tipos/autenticacion.tipos
 
 type Campo = 'email' | 'password';
 
-export default function FormularioLogin({ onExito }: { onExito: (usuario: Usuario) => void }) {
+interface Props {
+  onExito: (usuario: Usuario) => void;
+  // Lleva al formulario de recuperacion; sin esto no habria forma de volver a entrar
+  onOlvide?: () => void;
+}
+
+export default function FormularioLogin({ onExito, onOlvide }: Props) {
   const { iniciarSesion } = useAutenticacion();
 
   const [valores, setValores] = useState({ email: '', password: '' });
@@ -110,7 +116,18 @@ export default function FormularioLogin({ onExito }: { onExito: (usuario: Usuari
         onBlur={() => marcarTocado('password')}
       />
 
-      <CasillaRecordar id="login-recordar" marcada={recordar} onCambiar={setRecordar} />
+      <div className="flex items-center justify-between gap-3">
+        <CasillaRecordar id="login-recordar" marcada={recordar} onCambiar={setRecordar} />
+        {onOlvide && (
+          <button
+            type="button"
+            onClick={onOlvide}
+            className="shrink-0 text-[13px] font-semibold text-marca hover:underline"
+          >
+            ¿Olvidaste tu contraseña?
+          </button>
+        )}
+      </div>
 
       <Boton
         type="submit"

@@ -35,6 +35,18 @@ export const cambiarPasswordApi = (datos: CambioPassword) =>
   peticion<void>(`${BASE}/me/password`, { metodo: 'PUT', cuerpo: datos, autenticada: true });
 
 /**
+ * Pide el enlace para crear una contrasena nueva. El servidor responde lo mismo
+ * exista o no la cuenta, asi que desde aqui no se puede saber si ese correo
+ * esta registrado.
+ */
+export const olvidePasswordApi = (email: string) =>
+  peticion<void>(`${BASE}/password/olvide`, { metodo: 'POST', cuerpo: { email } });
+
+// Pone la contrasena nueva con el token que llego por correo
+export const restablecerPasswordApi = (token: string, nueva: string) =>
+  peticion<void>(`${BASE}/password/restablecer`, { metodo: 'POST', cuerpo: { token, nueva } });
+
+/**
  * Cambia la foto de perfil. La imagen va a Cloudinary y aqui solo se guarda su
  * direccion; si el servidor no lo tiene configurado, el archivo viaja al backend.
  */

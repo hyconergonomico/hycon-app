@@ -6,6 +6,7 @@ import PestanasAcceso, {
 } from '@/features/autenticacion/componentes/moleculas/PestanasAcceso';
 import FormularioLogin from '@/features/autenticacion/componentes/organismos/FormularioLogin';
 import FormularioRegistro from '@/features/autenticacion/componentes/organismos/FormularioRegistro';
+import FormularioOlvide from '@/features/autenticacion/componentes/organismos/FormularioOlvide';
 import LogoHycon from '@/assets/images/logo_hycon.webp';
 
 const ID_TITULO = 'titulo-modal-acceso';
@@ -26,10 +27,15 @@ interface Props {
 
 export default function ModalAcceso({ abierto, onCerrar, onAutenticado }: Props) {
   const [modo, setModo] = useState<ModoAcceso>('login');
+  // La recuperacion no es una pestana mas: reemplaza al formulario mientras dura
+  const [recuperando, setRecuperando] = useState(false);
 
   // Al cerrar el modal se vuelve siempre a la pestana de inicio de sesion
   useEffect(() => {
-    if (!abierto) setModo('login');
+    if (!abierto) {
+      setModo('login');
+      setRecuperando(false);
+    }
   }, [abierto]);
 
   const esLogin = modo === 'login';
@@ -45,37 +51,48 @@ export default function ModalAcceso({ abierto, onCerrar, onAutenticado }: Props)
           </span>
 
           <h2 id={ID_TITULO} className="mt-5 text-[25px] font-semibold leading-tight text-g-90">
-            {esLogin ? 'Bienvenido de vuelta' : 'Crea tu cuenta'}
+            {recuperando ? 'Recupera tu contraseña' : esLogin ? 'Bienvenido de vuelta' : 'Crea tu cuenta'}
           </h2>
-          <p className="mt-1.5 max-w-[420px] text-[14.5px] leading-relaxed text-g-50">
-            {esLogin
-              ? 'Entra para ver tus envíos, tus compras y tus cursos.'
-              : 'Una sola cuenta para tus envíos, tus compras y tus cursos.'}
-          </p>
+          {!recuperando && (
+            <p className="mt-1.5 max-w-[420px] text-[14.5px] leading-relaxed text-g-50">
+              {esLogin
+                ? 'Entra para ver tus envíos, tus compras y tus cursos.'
+                : 'Una sola cuenta para tus envíos, tus compras y tus cursos.'}
+            </p>
+          )}
         </div>
 
-        <div className="mt-7">
-          <PestanasAcceso modo={modo} onCambiar={setModo} />
-        </div>
+        {!recuperando && (
+          <div className="mt-7">
+            <PestanasAcceso modo={modo} onCambiar={setModo} />
+          </div>
+        )}
 
-        <div key={modo} className="mt-6 animate-fadeIn">
-          {esLogin ? (
-            <FormularioLogin onExito={() => (onAutenticado ?? onCerrar)()} />
+        <div key={recuperando ? 'olvide' : modo} className="mt-6 animate-fadeIn">
+          {recuperando ? (
+            <FormularioOlvide onVolver={() => setRecuperando(false)} />
+          ) : esLogin ? (
+            <FormularioLogin
+              onExito={() => (onAutenticado ?? onCerrar)()}
+              onOlvide={() => setRecuperando(true)}
+            />
           ) : (
             <FormularioRegistro onExito={() => (onAutenticado ?? onCerrar)()} />
           )}
         </div>
 
-        <p className="mt-6 text-center text-[13px] text-g-50">
-          {esLogin ? '¿Aún no tienes cuenta? ' : '¿Ya tienes cuenta? '}
-          <button
-            type="button"
-            onClick={() => setModo(esLogin ? 'registro' : 'login')}
-            className="font-semibold text-marca hover:underline"
-          >
-            {esLogin ? 'Créala aquí' : 'Inicia sesión'}
-          </button>
-        </p>
+        {!recuperando && (
+          <p className="mt-6 text-center text-[13px] text-g-50">
+            {esLogin ? '¿Aún no tienes cuenta? ' : '¿Ya tienes cuenta? '}
+            <button
+              type="button"
+              onClick={() => setModo(esLogin ? 'registro' : 'login')}
+              className="font-semibold text-marca hover:underline"
+            >
+              {esLogin ? 'Créala aquí' : 'Inicia sesión'}
+            </button>
+          </p>
+        )}
 
         <ul className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 border-t border-g-20 pt-4">
           {PROTECCIONES.map((proteccion) => (
