@@ -32,7 +32,7 @@ export const OPCIONES_CUENTA: OpcionCuenta[] = [
   },
   {
     id: 'software-ergonomico',
-    etiqueta: 'Software de ergonomico',
+    etiqueta: 'Software para gestión ergonómica',
     icono: 'solar:monitor-smartphone-bold',
     href: RUTAS.softwareErgonomico,
   },

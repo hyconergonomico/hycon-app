@@ -75,7 +75,7 @@ describe('MenuUsuario', () => {
     // El resto de opciones si estan disponibles
     expect(screen.getByRole('menuitem', { name: /historial de compras/i })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: /panel de cursos/i })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: /software de ergonomico/i })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /software para gestión ergonómica/i })).toBeInTheDocument();
   });
 
   it('las opciones son enlaces con destino', async () => {
