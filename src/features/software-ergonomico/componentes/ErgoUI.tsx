@@ -61,7 +61,9 @@ export function SiNo({ valor, onChange, etiqueta }: { valor: boolean | null; onC
     <div className="er-choice-options">{[true, false].map(v => <label key={String(v)} className={valor === v ? 'is-selected' : ''}>
       <input type="radio" name={id} value={String(v)} checked={valor === v} onChange={() => onChange(v)} />{v ? 'Sí' : 'No'}
     </label>)}</div>
-    {valor === null ? <span className="er-choice-help">Sin responder</span> : <button type="button" className="er-choice-help" onClick={() => onChange(null)}>Quitar respuesta</button>}
+    {valor === null
+      ? <span className="er-choice-help">Sin responder</span>
+      : <button type="button" className="er-choice-clear" onClick={() => onChange(null)}>Quitar respuesta</button>}
   </fieldset>;
 }
 export function CabeceraSeccion({ titulo, descripcion }: { titulo: string; descripcion: string }) {

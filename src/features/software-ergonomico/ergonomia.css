@@ -87,7 +87,10 @@
 .er-choice-options label.is-selected { background: var(--color-hy-10); color: var(--color-hy-80); }
 .er-choice-options input { accent-color: var(--color-primary); width: 12px; height: 12px; }
 .er-choice-help { display: block; font-size: var(--hy-texto-nota); color: var(--color-g-50); margin-top: 5px; line-height: 1.5; }
-button.er-choice-help:hover { text-decoration: underline; color: var(--color-primary); }
+/* Antes se veia igual que el texto de ayuda y nadie adivinaba que se podia pulsar */
+.er-choice-clear { display: block; width: 100%; margin-top: 6px; padding: 5px 8px; min-height: 30px; border: 1px solid var(--color-g-30); border-radius: 3px; background: white; color: var(--color-primary); font-size: var(--hy-texto-nota); line-height: 1.4; cursor: pointer; }
+.er-choice-clear:hover { border-color: var(--color-primary); background: var(--color-hy-10); }
+.er-choice-clear:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
 .er-factor-list { border: 1px solid var(--color-g-20); border-radius: 4px; overflow: hidden; }
 .er-factor { display: grid; grid-template-columns: minmax(0,1fr) 120px 120px; gap: 18px; align-items: start; padding: 17px 18px; border-bottom: 1px solid var(--color-g-20); border-left: 3px solid transparent; }
 .er-factor:last-child { border-bottom: 0; }
