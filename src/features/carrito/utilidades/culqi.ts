@@ -17,10 +17,29 @@ export interface Autenticacion3DS {
   directoryServerTransactionId?: string;
 }
 
+/**
+ * Los medios de pago que Culqi puede mostrar. Van nombrados uno a uno y no
+ * como un objeto suelto: una clave mal escrita se ignora sin avisar y el medio
+ * aparece igual.
+ */
+export interface MediosDePago {
+  tarjeta: boolean;
+  yape: boolean;
+  bancaMovil: boolean;
+  agente: boolean;
+  billetera: boolean;
+  cuotealo: boolean;
+}
+
 export interface ConfigCheckout {
   settings: { title: string; currency: string; amount: number };
   client?: { email?: string; firstName?: string; lastName?: string };
-  options: Record<string, unknown>;
+  options: {
+    lang: string;
+    installments: boolean;
+    modal: boolean;
+    paymentMethods: MediosDePago;
+  };
   appearance: Record<string, unknown>;
 }
 

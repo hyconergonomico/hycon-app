@@ -5,10 +5,15 @@
  * lo alcanza: la unica forma de que no parezca de otra tienda es mandarle estos
  * valores. Esta aparte del hook para poder probarlo y para que los colores
  * vivan en un solo sitio.
+ *
+ * Todo el color va en "rules" y no en "defaultStyle": Culqi descarta la
+ * configuracion rapida en cuanto le mandas una sola regla CSS.
  */
 
 const VERDE = '#3b7d7b';
 const VERDE_OSCURO = '#1c3a39';
+const VERDE_TENUE = '#f3f8f7';
+const BLANCO = '#ffffff';
 const TEXTO = '#171717';
 const SUAVE = '#525252';
 const BORDE = '#e5e5e5';
@@ -24,18 +29,12 @@ export const logoDelComercio = (origen: string): string => `${origen}/favicon.pn
 
 export const aparienciaHycon = (origen: string) => ({
   theme: 'default',
-  menuType: 'sidebar',
+  // Los medios de pago van en fichas arriba y no en una columna lateral: son
+  // dos, y de lado dejaban media pantalla vacia
+  menuType: 'sliderTop',
   logo: logoDelComercio(origen),
   // El sello de Culqi se queda: es lo que le dice al cliente quien cobra
   hiddenCulqiLogo: false,
-  defaultStyle: {
-    bannerColor: VERDE_OSCURO,
-    buttonBackground: VERDE,
-    buttonTextColor: '#ffffff',
-    menuColor: VERDE,
-    linksColor: VERDE,
-    priceColor: VERDE_OSCURO,
-  },
   variables: {
     fontFamily: "'Asap', system-ui, sans-serif",
     borderRadius: '10px',
@@ -45,6 +44,11 @@ export const aparienciaHycon = (origen: string) => ({
     colorTextPlaceholder: TENUE,
   },
   rules: {
+    // La franja de arriba: sin esto se queda en el negro de Culqi
+    '.Culqi-ToolBanner': {
+      background: VERDE_OSCURO,
+      color: BLANCO,
+    },
     '.Culqi-Label': {
       color: SUAVE,
       fontWeight: '600',
@@ -70,19 +74,29 @@ export const aparienciaHycon = (origen: string) => ({
       color: VERDE_OSCURO,
       fontWeight: '700',
     },
-    // Sin esto el medio de pago elegido se marca en el naranja de Culqi
+    // Las fichas de los medios de pago. Va "Item" con mayuscula: la tabla de
+    // la documentacion lo escribe en minuscula y asi la regla no se aplica
+    '.Culqi-Menu-Item': {
+      border: `1px solid ${BORDE}`,
+      borderRadius: '10px',
+      color: SUAVE,
+    },
+    '.Culqi-Menu-Item .Culqi-Icon': {
+      color: SUAVE,
+    },
+    // Sin esto la ficha elegida se marca en el naranja de Culqi
     '.Culqi-Menu-Item.active': {
-      background: '#f3f8f7',
+      background: VERDE_TENUE,
+      border: `1px solid ${VERDE}`,
+      borderRadius: '10px',
       color: VERDE_OSCURO,
     },
     '.Culqi-Menu-Item.active .Culqi-Icon': {
       color: VERDE,
     },
-    '.Culqi-Menu-Item.active .Culqi-Bar': {
-      background: VERDE,
-    },
     '.Culqi-Button': {
       background: VERDE,
+      color: BLANCO,
     },
     '.Culqi-Text-Link': {
       color: VERDE,

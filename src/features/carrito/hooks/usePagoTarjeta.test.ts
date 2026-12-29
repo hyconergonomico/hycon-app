@@ -258,3 +258,47 @@ describe('cuando cierran el formulario de Culqi sin pagar', () => {
     expect(registrarPedido).not.toHaveBeenCalled();
   });
 });
+
+describe('los medios de pago que se ofrecen', () => {
+  // Pedir el checkout y devolver las opciones con las que se armo
+  const opcionesDelCheckout = async (total: number) => {
+    const { result } = await montar();
+    await act(() => result.current.cobrar({ ...PEDIDO, total }));
+    return vi.mocked(culqi.crearCheckout).mock.calls[0][1].options;
+  };
+
+  it('solo ofrece tarjeta y Yape', async () => {
+    const { paymentMethods } = await opcionesDelCheckout(39.8);
+
+    expect(paymentMethods).toEqual({
+      tarjeta: true,
+      yape: true,
+      bancaMovil: false,
+      agente: false,
+      billetera: false,
+      cuotealo: false,
+    });
+  });
+
+  // Los demas medios piden un "order" creado antes, que no creamos
+  it('no ofrece billeteras ni Cuotealo, que quedarian a medias', async () => {
+    const { paymentMethods } = await opcionesDelCheckout(39.8);
+
+    expect(paymentMethods.billetera).toBe(false);
+    expect(paymentMethods.cuotealo).toBe(false);
+    expect(paymentMethods.bancaMovil).toBe(false);
+    expect(paymentMethods.agente).toBe(false);
+  });
+
+  it('Yape se mantiene justo en su tope de S/ 2000', async () => {
+    expect((await opcionesDelCheckout(2000)).paymentMethods.yape).toBe(true);
+  });
+
+  // Yape no admite mas: ofrecerlo daria un pago que falla sin explicacion
+  it('pasado el tope de Yape queda solo la tarjeta', async () => {
+    const { paymentMethods } = await opcionesDelCheckout(2000.5);
+
+    expect(paymentMethods.yape).toBe(false);
+    expect(paymentMethods.tarjeta).toBe(true);
+  });
+});
