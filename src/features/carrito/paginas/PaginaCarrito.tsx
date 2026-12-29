@@ -153,7 +153,7 @@ export default function PaginaCarrito() {
               </dl>
 
               <div className="mt-4 flex flex-wrap items-baseline justify-between gap-3 py-2">
-                <span className="text-[13px] uppercase tracking-[0.12em] text-[#dae6e1]">{requiereEnvio ? 'Total sin envío' : 'Total'}</span>
+                <span className="text-[13px] uppercase tracking-[0.12em] text-[#dae6e1]">Total</span>
                 <span className="text-[26px] font-semibold leading-none tabular-nums tracking-tight text-[#ead1a5]">
                   {formatearPrecio(total)}
                 </span>
@@ -173,7 +173,7 @@ export default function PaginaCarrito() {
                   El envio se cotiza caso por caso, asi que se dice cuando se
                   sabra el total y que no se cobra antes de que lo acepten */}
               <p className="mt-3 text-[12px] leading-relaxed text-[#dae6e1]">
-                Los precios incluyen IGV.{requiereEnvio ? ' Te decimos cuánto cuesta el envío antes de cobrarte, y no se cobra nada hasta que lo aceptes.' : ''} Registras tu pedido y te escribimos por WhatsApp para coordinar el pago.
+                Los precios incluyen IGV.{requiereEnvio ? ' Te decimos cuánto cuesta el envío antes de cobrarte, y no se cobra nada hasta que lo aceptes.' : ''} Puedes pagar con tarjeta o registrar el pedido y coordinar el pago por WhatsApp.
               </p>
             </aside>
           </div>

@@ -9,6 +9,7 @@ import * as productosApi from '@/features/productos/servicios/productos.api';
 import * as cursosApi from '@/features/cursos/servicios/cursos.api';
 import * as autenticacionApi from '@/features/autenticacion/servicios/autenticacion.api';
 import * as pedidosApi from '@/features/pedidos/servicios/pedidos.api';
+import * as pagosApi from '@/features/carrito/servicios/pagos.api';
 import { marcarSesionActiva } from '@/shared/utilidades/almacenamiento-sesion';
 import type { Sesion } from '@/features/autenticacion/tipos/autenticacion.tipos';
 import type { Pedido } from '@/features/pedidos/tipos/pedido.tipos';
@@ -19,6 +20,9 @@ vi.mock('@/features/productos/servicios/productos.api');
 vi.mock('@/features/cursos/servicios/cursos.api');
 vi.mock('@/features/autenticacion/servicios/autenticacion.api');
 vi.mock('@/features/pedidos/servicios/pedidos.api');
+// Sin esto la prueba sale a la red de verdad y depende de si el backend local
+// esta levantado. Aqui se mira el carrito, no la pasarela.
+vi.mock('@/features/carrito/servicios/pagos.api');
 
 const CAJA = '7b73989c-0719-4c06-bd1e-8c7ae193a432';
 const CURSO = 'b7b299d8-ee8f-4bea-a618-0a5f8261136f';
@@ -105,6 +109,12 @@ describe('PaginaCarrito', () => {
     vi.mocked(productosApi.obtenerProductoApi).mockResolvedValue(caja);
     vi.mocked(cursosApi.obtenerCursoApi).mockResolvedValue(curso);
     vi.mocked(pedidosApi.crearPedidoApi).mockResolvedValue(pedidoGuardado);
+    vi.mocked(pagosApi.obtenerConfiguracionPagoApi).mockResolvedValue({
+      habilitado: false,
+      llavePublica: '',
+      montoMinimo: 0,
+      montoMaximo: 0,
+    });
     // Sin marca de sesion el proveedor ni lo intenta: el visitante entra sin cuenta
     vi.mocked(autenticacionApi.restaurarSesionApi).mockRejectedValue(new Error('sin sesion'));
   });
@@ -269,7 +279,7 @@ describe('PaginaCarrito', () => {
     expect(
       await screen.findByRole('heading', { name: 'Pedido registrado' }, { timeout: 4000 })
     ).toBeInTheDocument();
-    // Mientras no haya pasarela, el unico metodo es coordinar por WhatsApp
+    // Sin llaves de Culqi el unico metodo es coordinar por WhatsApp
     expect(pedidosApi.crearPedidoApi).toHaveBeenCalledWith(
       'whatsapp',
       [{ tipo: 'producto', uuid: CAJA, cantidad: 2 }],
@@ -287,5 +297,44 @@ describe('PaginaCarrito', () => {
 
     await screen.findByRole('heading', { name: curso.name });
     expect(screen.queryByRole('heading', { name: caja.name })).not.toBeInTheDocument();
+  });
+});
+
+describe('PaginaCarrito, el resumen', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    vi.mocked(productosApi.obtenerProductoApi).mockResolvedValue(caja);
+    vi.mocked(cursosApi.obtenerCursoApi).mockResolvedValue(curso);
+    vi.mocked(pagosApi.obtenerConfiguracionPagoApi).mockResolvedValue({
+      habilitado: false,
+      llavePublica: '',
+      montoMinimo: 0,
+      montoMaximo: 0,
+    });
+    vi.mocked(autenticacionApi.restaurarSesionApi).mockRejectedValue(new Error('sin sesion'));
+    agregarAlCarrito({ tipo: 'producto', uuid: CAJA, cantidad: 1 }, 3);
+  });
+
+  // Decia "Total sin envio" y sonaba a que faltaba un cobro por venir
+  it('el total se llama Total, sin coletillas', async () => {
+    renderizar();
+
+    expect(await screen.findByText(/^Total$/)).toBeInTheDocument();
+    expect(screen.queryByText(/total sin envío/i)).not.toBeInTheDocument();
+  });
+
+  it('el envio se cotiza y se dice ahi mismo', async () => {
+    renderizar();
+
+    expect(await screen.findByText(/se cotiza según el destino/i)).toBeInTheDocument();
+  });
+
+  // Prometia tarjeta y Yape sin tener la pasarela; ahora dice lo que de verdad hay
+  it('no promete medios de pago con logos de tarjetas', async () => {
+    renderizar();
+
+    await screen.findByText(/^Total$/);
+    expect(screen.queryByText(/tarjetas aceptadas/i)).not.toBeInTheDocument();
+    expect(screen.queryByAltText(/visa|mastercard|amex/i)).not.toBeInTheDocument();
   });
 });

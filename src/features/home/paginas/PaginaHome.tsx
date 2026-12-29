@@ -88,7 +88,7 @@ export default function PaginaHome() {
 
     <section className="home-ventajas hy-contenedor" aria-label="Cómo comprar en Hycon">
       <div><Icon icon="solar:cart-large-2-linear" width="27" aria-hidden /><h3>Compra desde la web</h3><p>Explora productos, revisa sus detalles y agrégalos a tu carrito.</p></div>
-      <div><Icon icon="solar:card-2-linear" width="27" aria-hidden /><h3>Pago coordinado</h3><p>Registras tu pedido y coordinamos el pago contigo por WhatsApp.</p></div>
+      <div><Icon icon="solar:card-2-linear" width="27" aria-hidden /><h3>Pago seguro</h3><p>Paga con tarjeta al confirmar, o coordinamos el pago contigo por WhatsApp.</p></div>
       <div><Icon icon="solar:chat-round-dots-linear" width="27" aria-hidden /><h3>Estamos para ayudarte</h3><p>Si tienes dudas sobre un producto, escríbenos antes de comprar.</p></div>
     </section>
     <section className="home-cierre hy-contenedor" aria-label="Descubre más sobre ergonomía"><div><p className="home-kicker">Lecturas para seguir aprendiendo</p><h2>Ideas y conocimiento para un trabajo más cómodo.</h2></div><Link className="home-boton home-boton-oscuro" to={RUTAS.publicaciones}>Leer publicaciones <Icon icon="solar:arrow-right-linear" width="18" aria-hidden /></Link></section>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@iconify/react';
 import { Link } from 'react-router-dom';
 import Modal from '@/shared/ui/organismos/Modal';
@@ -8,6 +8,8 @@ import { RUTAS } from '@/app/rutas/rutas';
 import type { Comprobante, ItemPedido, Pedido } from '@/features/pedidos/tipos/pedido.tipos';
 import CampoTexto from '@/shared/ui/moleculas/CampoTexto';
 import { EMPRESA, enlaceWhatsapp } from '@/features/legal/datos-empresa';
+import { useAutenticacion } from '@/features/autenticacion/hooks/useAutenticacion';
+import { usePagoTarjeta } from '@/features/carrito/hooks/usePagoTarjeta';
 
 const ID_TITULO = 'titulo-modal-pago';
 
@@ -21,10 +23,12 @@ interface Props {
 }
 
 /**
- * Cierre de la compra. Mientras no haya pasarela el unico metodo es coordinar
- * por WhatsApp: el pedido queda registrado y pendiente de cobro, y se confirma
- * cuando el dinero entra de verdad. Pedir datos de tarjeta sin cobrar nada
- * prometia un pago que no existia.
+ * Cierre de la compra, con dos caminos.
+ *
+ * Con tarjeta cobra Culqi y el pedido queda pagado solo cuando la pasarela se
+ * lo confirma al servidor. Por WhatsApp el pedido queda registrado y pendiente
+ * de cobro; sirve para quien no quiere poner tarjeta y para los montos que
+ * Culqi no admite.
  */
 export default function ModalPago({ abierto, onCerrar, total, items, onPagado }: Props) {
   const [procesando, setProcesando] = useState(false);
@@ -34,6 +38,29 @@ export default function ModalPago({ abierto, onCerrar, total, items, onPagado }:
   const [ruc, setRuc] = useState('');
   const [razonSocial, setRazonSocial] = useState('');
   const [errorComprobante, setErrorComprobante] = useState<string | null>(null);
+  const [metodo, setMetodo] = useState<'tarjeta' | 'whatsapp'>('tarjeta');
+
+  const [pagada, setPagada] = useState(false);
+  // El pedido recien creado, para poder vaciar el carrito cuando el cobro cierre
+  const registrado = useRef<Pedido | null>(null);
+
+  const { usuario } = useAutenticacion();
+  const { configuracion, cobrando, cobrar, cancelar } = usePagoTarjeta({
+    // El pedido existe en el servidor para fijar el monto, pero no se le ensena
+    // al cliente hasta que el cobro entre: sin pago no es una compra suya
+    onPagado: () => {
+      setPagada(true);
+      setPedido(registrado.current);
+      if (registrado.current) onPagado(registrado.current);
+    },
+    onError: setErrorPago,
+  });
+
+  // Culqi no cobra fuera de su rango, asi que ahi solo queda coordinar
+  const tarjetaDisponible = Boolean(
+    configuracion?.habilitado && total >= configuracion.montoMinimo && total <= configuracion.montoMaximo
+  );
+  const conTarjeta = tarjetaDisponible && metodo === 'tarjeta';
 
   // Cada vez que se abre, la pantalla empieza limpia
   useEffect(() => {
@@ -45,6 +72,9 @@ export default function ModalPago({ abierto, onCerrar, total, items, onPagado }:
     setRuc('');
     setRazonSocial('');
     setErrorComprobante(null);
+    setMetodo('tarjeta');
+    setPagada(false);
+    registrado.current = null;
   }, [abierto]);
 
   const confirmar = async () => {
@@ -64,9 +94,27 @@ export default function ModalPago({ abierto, onCerrar, total, items, onPagado }:
         tipo === 'factura'
           ? { tipo, ruc: ruc.trim(), razonSocial: razonSocial.trim() }
           : { tipo: 'boleta' };
-      const guardado = await crearPedidoApi('whatsapp', items, comprobante);
-      setPedido(guardado);
-      onPagado(guardado);
+      // El pedido se registra siempre primero: si el cobro falla, queda el
+      // pedido pendiente y se puede coordinar en vez de perderse la compra
+      if (!conTarjeta) {
+        const guardado = await crearPedidoApi('whatsapp', items, comprobante);
+        setPedido(guardado);
+        registrado.current = guardado;
+        onPagado(guardado);
+        return;
+      }
+
+      // Con tarjeta el pedido no se crea hasta que la tarjeta este dada: si
+      // cierran el formulario sin pagar, no queda un pedido fantasma
+      await cobrar({
+        total,
+        correo: usuario?.email ?? '',
+        registrarPedido: async () => {
+          const guardado = await crearPedidoApi('tarjeta', items, comprobante);
+          registrado.current = guardado;
+          return guardado;
+        },
+      });
     } catch (fallo: unknown) {
       setErrorPago(fallo instanceof Error ? fallo.message : 'No se pudo registrar el pedido');
     } finally {
@@ -81,7 +129,7 @@ export default function ModalPago({ abierto, onCerrar, total, items, onPagado }:
     : '';
 
   return (
-    <Modal abierto={abierto} onCerrar={onCerrar} idTitulo={ID_TITULO} ancho="max-w-[520px]">
+    <Modal abierto={abierto && !cobrando} onCerrar={onCerrar} idTitulo={ID_TITULO} ancho="max-w-[520px]">
       {pedido ? (
         <div className="px-6 py-8 text-center sm:px-8">
           <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-hy-10 text-primary">
@@ -89,10 +137,12 @@ export default function ModalPago({ abierto, onCerrar, total, items, onPagado }:
           </span>
 
           <h2 id={ID_TITULO} className="mt-5 text-[21px] font-semibold text-g-90">
-            Pedido registrado
+            {pagada ? 'Pago confirmado' : 'Pedido registrado'}
           </h2>
           <p className="mt-2 text-[14px] leading-relaxed text-g-50">
-            Te escribimos por WhatsApp para coordinar el pago y el envío.
+            {pagada
+              ? 'Recibimos tu pago. Te escribimos por WhatsApp para coordinar el envío.'
+              : 'Te escribimos por WhatsApp para coordinar el pago y el envío.'}
           </p>
 
           <dl className="mt-6 divide-y divide-g-20 border-y border-g-20 text-[14px]">
@@ -108,7 +158,7 @@ export default function ModalPago({ abierto, onCerrar, total, items, onPagado }:
             </div>
             <div className="flex justify-between gap-4 py-3">
               <dt className="text-g-50">Estado</dt>
-              <dd className="text-g-80">Pendiente de pago</dd>
+              <dd className="text-g-80">{pagada ? 'Pagado' : 'Pendiente de pago'}</dd>
             </div>
           </dl>
 
@@ -150,19 +200,67 @@ export default function ModalPago({ abierto, onCerrar, total, items, onPagado }:
           </div>
 
           <div className="px-4 py-5 sm:px-6">
-            <div className="rounded-lg bg-g-5 px-5 py-6 text-center">
-              <Icon
-                icon="ic:baseline-whatsapp"
-                width="34"
-                height="34"
-                aria-hidden
-                className="mx-auto text-primary"
-              />
-              <p className="mt-3 text-[13.5px] leading-relaxed text-g-60">
-                Guardamos tu pedido y te escribimos al {EMPRESA.telefono} para coordinar el pago y
-                la agencia de envío. No se te cobra nada ahora.
-              </p>
-            </div>
+            {tarjetaDisponible && (
+              <fieldset>
+                <legend className="text-[13px] font-medium text-g-80">¿Cómo quieres pagar?</legend>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {([
+                    { id: 'tarjeta', icono: 'solar:card-bold', titulo: 'Tarjeta', nota: 'Pagas ahora, en línea' },
+                    { id: 'whatsapp', icono: 'ic:baseline-whatsapp', titulo: 'WhatsApp', nota: 'Coordinamos contigo' },
+                  ] as const).map((opcion) => (
+                    <label
+                      key={opcion.id}
+                      className={`flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-3 text-left transition-colors ${
+                        metodo === opcion.id
+                          ? 'border-primary bg-hy-5'
+                          : 'border-g-20 hover:border-g-30'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="metodo-pago"
+                        value={opcion.id}
+                        checked={metodo === opcion.id}
+                        onChange={() => {
+                          setMetodo(opcion.id);
+                          setErrorPago(null);
+                        }}
+                        className="mt-0.5 size-4 text-primary focus:ring-primary"
+                      />
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-1.5 text-[13.5px] font-medium text-g-90">
+                          <Icon icon={opcion.icono} width="16" height="16" aria-hidden />
+                          {opcion.titulo}
+                        </span>
+                        <span className="mt-0.5 block text-[12px] leading-snug text-g-50">{opcion.nota}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+
+            {!conTarjeta && (
+              <div className="rounded-lg bg-g-5 px-5 py-6 text-center">
+                <Icon
+                  icon="ic:baseline-whatsapp"
+                  width="34"
+                  height="34"
+                  aria-hidden
+                  className="mx-auto text-primary"
+                />
+                <p className="mt-3 text-[13.5px] leading-relaxed text-g-60">
+                  Guardamos tu pedido y te escribimos al {EMPRESA.telefono} para coordinar el pago y
+                  la agencia de envío. No se te cobra nada ahora.
+                </p>
+                {configuracion?.habilitado && !tarjetaDisponible && (
+                  <p className="mt-2 text-[12px] text-g-50">
+                    Este monto no se puede cobrar con tarjeta en línea, así que lo coordinamos
+                    contigo directamente.
+                  </p>
+                )}
+              </div>
+            )}
 
             <fieldset className="mt-5">
               <legend className="text-[13px] font-medium text-g-80">Comprobante</legend>
@@ -233,25 +331,40 @@ export default function ModalPago({ abierto, onCerrar, total, items, onPagado }:
             <button
               type="button"
               onClick={() => void confirmar()}
-              disabled={procesando}
+              disabled={procesando || cobrando}
               className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary text-[15px] font-medium text-white transition-colors hover:bg-marca-oscuro disabled:opacity-70"
             >
-              {procesando ? (
+              {procesando || cobrando ? (
                 <>
                   <span
                     aria-hidden
                     className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
                   />
-                  Registrando el pedido...
+                  {cobrando ? 'Procesando el pago...' : 'Registrando el pedido...'}
                 </>
+              ) : conTarjeta ? (
+                `Pagar ${formatearPrecio(total)}`
               ) : (
                 'Confirmar pedido'
               )}
             </button>
 
-            <p className="mt-3 flex items-center justify-center gap-1.5 text-[11.5px] text-g-50">
+            {/* Culqi no avisa si cierran su formulario, asi que hay que poder salir */}
+            {cobrando && (
+              <button
+                type="button"
+                onClick={cancelar}
+                className="mt-2 w-full text-[12.5px] text-g-50 underline hover:text-g-80"
+              >
+                Cancelar el pago
+              </button>
+            )}
+
+            <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[11.5px] text-g-50">
               <Icon icon="solar:shield-check-linear" width="14" height="14" aria-hidden />
-              No pedimos datos de tarjeta en este paso
+              {conTarjeta
+                ? 'Los datos de tu tarjeta los procesa Culqi; no pasan por nuestros servidores'
+                : 'No pedimos datos de tarjeta en este paso'}
             </p>
           </div>
         </div>
