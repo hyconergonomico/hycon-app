@@ -20,7 +20,10 @@ export const validarProducto = (datos: DatosProducto): ErroresProducto => {
     discountPrice: validarPrecioOpcional(datos.discountPrice, datos.price),
     stock: validarEnteroOpcional(datos.stock, 0, 'La cantidad'),
     description: validarTextoOpcional(datos.description, 2000),
-    imageUrl: validarUrlOpcional(datos.imageUrl),
+    // La galeria se valida entera: basta una URL mala para parar el guardado
+    imageUrl:
+      validarUrlOpcional(datos.imageUrl) ??
+      (datos.imageUrls ?? []).map(validarUrlOpcional).find(Boolean),
   };
 
   // Solo se devuelven las claves con error, para que el objeto vacio signifique "todo bien"

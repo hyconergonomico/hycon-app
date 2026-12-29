@@ -16,6 +16,7 @@ const producto = {
   price: '25.90',
   stock: '10',
   imageUrl: '',
+  imageUrls: [],
 };
 
 describe('validarProducto', () => {
@@ -25,7 +26,7 @@ describe('validarProducto', () => {
   });
 
   it('exige nombre y precio', () => {
-    const errores = validarProducto({ ...PRODUCTO_VACIO, imageUrl: '' });
+    const errores = validarProducto({ ...PRODUCTO_VACIO, imageUrl: '', imageUrls: [] });
     expect(errores.name).toBe('El nombre es obligatorio');
     expect(errores.price).toBe('El precio es obligatorio');
   });
@@ -92,6 +93,7 @@ describe('productoAFormulario', () => {
     ],
     status: 'inactive',
     imageUrl: null,
+    imageUrls: [],
     createdAt: '2026-09-10T12:00:00.000Z',
   };
 

@@ -19,12 +19,13 @@ export interface Producto {
   shippingAgencies: AgenciaEnvio[];
   status: string;
   imageUrl: string | null;
+  // Todas las fotos, la portada primero
+  imageUrls: string[];
   createdAt: string;
 }
 
-export interface ProductoDetalle extends Producto {
-  imageUrls: string[];
-}
+// El detalle ya no agrega nada: la galeria viene en el propio producto
+export type ProductoDetalle = Producto;
 
 // Lo que escribe el administrador en el formulario: los numeros van como texto
 // y el backend se encarga de convertirlos y validarlos otra vez.
@@ -41,9 +42,13 @@ export interface FormularioProducto {
   status: 'active' | 'inactive';
 }
 
-// Cuerpo que se envia al guardar: el formulario mas la URL final de la imagen
+// Tope de fotos por producto, igual que en el backend
+export const MAXIMO_IMAGENES = 5;
+
+// Cuerpo que se envia al guardar: el formulario mas las URL finales de las fotos
 export interface DatosProducto extends FormularioProducto {
   imageUrl: string;
+  imageUrls: string[];
 }
 
 export const PRODUCTO_VACIO: FormularioProducto = {

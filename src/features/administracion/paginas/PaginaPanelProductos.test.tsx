@@ -37,6 +37,7 @@ const silla: Producto = {
   shippingAgencies: [AGENCIAS[0]],
   status: 'active',
   imageUrl: 'http://localhost:4000/uploads/imagenes/silla.webp',
+  imageUrls: ['http://localhost:4000/uploads/imagenes/silla.webp'],
   createdAt: '2026-09-10T12:00:00.000Z',
 };
 
@@ -51,6 +52,7 @@ const reposapies: Producto = {
   stock: 0,
   shippingAgencies: [],
   imageUrl: null,
+  imageUrls: [],
 };
 
 const pagina = (elementos: Producto[], extra = {}) => ({
@@ -263,6 +265,7 @@ describe('PaginaPanelProductos', () => {
           stock: '30',
           shippingAgencies: ['shalom', 'olva'],
           imageUrl: '',
+          imageUrls: [],
         })
       );
       expect(await screen.findByRole('status')).toHaveTextContent(/cojin lumbar.*agregado/i);
@@ -279,7 +282,7 @@ describe('PaginaPanelProductos', () => {
       const dialogo = await abrirAlta(usuario);
       await rellenarMinimo(usuario, dialogo);
 
-      const zona = within(dialogo).getByRole('group', { name: /imagen del producto/i });
+      const zona = within(dialogo).getByRole('group', { name: /portada/i });
       const archivo = new File([new Uint8Array(2048)], 'cojin.png', { type: 'image/png' });
       const soltar = createEvent.drop(zona);
       Object.defineProperty(soltar, 'dataTransfer', { value: { files: [archivo] } });
@@ -290,7 +293,10 @@ describe('PaginaPanelProductos', () => {
 
       expect(apiImagenes.subirImagenApi).toHaveBeenCalledWith(archivo);
       expect(api.crearProductoApi).toHaveBeenCalledWith(
-        expect.objectContaining({ imageUrl: 'http://localhost:4000/uploads/imagenes/nueva.png' })
+        expect.objectContaining({
+          imageUrl: 'http://localhost:4000/uploads/imagenes/nueva.png',
+          imageUrls: ['http://localhost:4000/uploads/imagenes/nueva.png'],
+        })
       );
     });
 

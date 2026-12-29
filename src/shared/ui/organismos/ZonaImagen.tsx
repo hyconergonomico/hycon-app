@@ -20,6 +20,8 @@ interface Props {
   error?: string;
   // Proporcion de la vista previa: cuadrada para productos, 16:9 para cursos
   proporcion?: 'cuadrada' | 'video';
+  // Texto pequeno a la derecha de la etiqueta; en una galeria dice que puesto ocupa
+  insignia?: string;
 }
 
 export default function ZonaImagen({
@@ -28,6 +30,7 @@ export default function ZonaImagen({
   onCambiar,
   error,
   proporcion = 'cuadrada',
+  insignia = 'Opcional',
 }: Props) {
   const idBase = useId();
   const entradaRef = useRef<HTMLInputElement>(null);
@@ -74,7 +77,7 @@ export default function ZonaImagen({
         <span id={`${idBase}-etiqueta`} className="text-[13px] font-semibold text-hy-tinta">
           {etiqueta}
         </span>
-        <span className="text-[12px] text-g-40">Opcional</span>
+        <span className="text-[12px] text-g-40">{insignia}</span>
       </div>
 
       <input

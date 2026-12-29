@@ -5,8 +5,9 @@ import SelectorMultiple from '@/shared/ui/moleculas/SelectorMultiple';
 import SelectorEstado from '@/shared/ui/moleculas/SelectorEstado';
 import AlertaFormulario from '@/shared/ui/moleculas/AlertaFormulario';
 import PieFormulario from '@/shared/ui/moleculas/PieFormulario';
-import ZonaImagen from '@/shared/ui/organismos/ZonaImagen';
-import { useImagenFormulario } from '@/shared/hooks/useImagenFormulario';
+import GaleriaImagenes from '@/shared/ui/organismos/GaleriaImagenes';
+import { useGaleriaFormulario } from '@/shared/hooks/useGaleriaFormulario';
+import { MAXIMO_IMAGENES } from '@/features/productos/tipos/producto.tipos';
 import { useAgenciasEnvio } from '@/features/productos/hooks/useAgenciasEnvio';
 import {
   actualizarProductoApi,
@@ -34,6 +35,14 @@ interface Props {
   onCambiosPendientes: (hayCambios: boolean) => void;
 }
 
+// Al editar se parte de las fotos que ya tiene; imageUrl cubre a los registros
+// guardados antes de que existiera la galeria
+const imagenesIniciales = (producto: Producto | null): string[] => {
+  if (!producto) return [];
+  if (producto.imageUrls?.length) return producto.imageUrls;
+  return producto.imageUrl ? [producto.imageUrl] : [];
+};
+
 export default function FormularioProducto({
   producto,
   onGuardado,
@@ -48,12 +57,10 @@ export default function FormularioProducto({
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
-  const { imagen, setImagen, cambio: cambioImagen, resolverUrl } = useImagenFormulario(
-    producto?.imageUrl ?? ''
-  );
+  const galeria = useGaleriaFormulario(imagenesIniciales(producto), MAXIMO_IMAGENES);
   const agencias = useAgenciasEnvio();
 
-  const hayCambios = cambioImagen || JSON.stringify(valores) !== JSON.stringify(inicial);
+  const hayCambios = galeria.cambio || JSON.stringify(valores) !== JSON.stringify(inicial);
 
   useEffect(() => {
     onCambiosPendientes(hayCambios);
@@ -76,10 +83,11 @@ export default function FormularioProducto({
     evento.preventDefault();
     if (enviando) return;
 
-    // La URL escrita a mano se valida; un archivo elegido ya se valido al soltarlo
+    // Las URL escritas a mano se validan; un archivo elegido ya se valido al soltarlo
     const encontrados = validarProducto({
       ...valores,
-      imageUrl: imagen.archivo ? '' : imagen.url,
+      imageUrl: '',
+      imageUrls: galeria.imagenes.filter((img) => !img.archivo).map((img) => img.url),
     });
     setErrores(encontrados);
     setErrorGeneral(null);
@@ -87,7 +95,9 @@ export default function FormularioProducto({
 
     setEnviando(true);
     try {
-      const datos = { ...valores, imageUrl: await resolverUrl() };
+      const imageUrls = await galeria.resolverUrls();
+      // imageUrl se sigue enviando para los clientes que todavia leen una sola foto
+      const datos = { ...valores, imageUrl: imageUrls[0] ?? '', imageUrls };
       const guardado = producto
         ? await actualizarProductoApi(producto.uuid, datos)
         : await crearProductoApi(datos);
@@ -106,13 +116,16 @@ export default function FormularioProducto({
 
         <div className="rounded-2xl border border-hy-10 bg-white p-4 sm:p-5 grid gap-6 md:grid-cols-[230px_minmax(0,1fr)]">
           <div className="mx-auto w-full max-w-[280px] md:max-w-none">
-            <ZonaImagen
-              etiqueta="Imagen del producto"
-              valor={imagen}
-              onCambiar={(nuevo) => {
-                setImagen(nuevo);
+            <GaleriaImagenes
+              etiqueta="Imágenes del producto"
+              imagenes={galeria.imagenes}
+              maximo={MAXIMO_IMAGENES}
+              onCambiar={(indice, nuevo) => {
+                galeria.cambiar(indice, nuevo);
                 setErrores((previo) => ({ ...previo, imageUrl: undefined }));
               }}
+              onQuitar={galeria.quitar}
+              onHacerPrincipal={galeria.hacerPrincipal}
               error={errores.imageUrl}
             />
           </div>
